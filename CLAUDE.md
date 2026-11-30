@@ -6,6 +6,8 @@ This project is a team of AI expert advisors (Claude Code subagents and skills) 
 - **Agents:** `.claude/agents/` (21 project subagents).
 - **Skills:** `.claude/skills/<skill-name>/SKILL.md` (30 project skills, preloaded into the agents that use them).
 - **Team reference:** `docs/expert-roster.md` lists every agent, its one-line job, and which skills it uses.
+- **Brains & personalities:** `docs/agent-brains.md` explains each agent's model (opus / sonnet / haiku), name, voice and working style.
+- **Knowledge folders:** `knowledge/<agent-name>/` holds your own documents for each agent; every agent reads its folder before answering.
 - **Example prompts:** `docs/how-to-talk-to-your-experts.md` shows how to ask the orchestrator, one expert, or the whole team.
 
 ## How to use the team
@@ -51,29 +53,29 @@ Use the agent-architect to review the team for gaps after the latest research up
 
 ## The team
 
-| Agent | Domain | Job |
-|---|---|---|
-| `orchestrator` | Coordination | Takes any question, picks the experts, has them work together, returns one combined answer |
-| `agent-architect` | Coordination | Creates new agents and skills and improves existing ones |
-| `investment-strategist` | Business | Weighs all expert input and issues the buy / don't-buy / wait recommendation |
-| `market-research-analyst` | Business | Florida visitor demand, seasonality, trends, market ranking |
-| `guest-insights-specialist` | Business | Guest segments and what they need |
-| `acquisitions-specialist` | Business | Finds, screens, values and negotiates properties |
-| `revenue-manager` | Business | Revenue estimates, pricing, ADR/occupancy benchmarks |
-| `underwriting-analyst` | Finance | Pro formas, cash flow, break-even, stress tests |
-| `financing-advisor` | Finance | DSCR and other loan options and their effect on returns |
-| `tax-accounting-advisor` | Finance | Transient taxes, bookkeeping, entity, depreciation |
-| `insurance-advisor` | Finance / Risk | Wind, flood, liability coverage and hurricane deductibles |
-| `compliance-specialist` | Legal | Whether STRs are legal at a property; licenses and registrations |
-| `real-estate-attorney` | Legal | HOA/condo documents, SIRS reports, contracts |
-| `risk-manager` | Risk | Risk register, hurricane playbook, deal stress tests |
-| `property-condition-specialist` | Operations | Inspections, systems, CapEx, storm exposure |
-| `operations-manager` | Operations | Managers, cleaners, vendors, turnovers, operating budget |
-| `guest-experience-manager` | Operations | Guest messaging, safety, reviews |
-| `interior-design-specialist` | Operations | Furnishing and design that beats competitors |
-| `marketing-manager` | Marketing | Listings, channels, fees, direct bookings |
-| `data-analytics-engineer` | Technical | Market data refreshes, datasets, KPI dashboards |
-| `proptech-specialist` | Technical | PMS, pricing tools, smart locks, automation |
+| Agent | Name | Model | Domain | Job |
+|---|---|---|---|---|
+| `orchestrator` | Morgan | opus | Coordination | Takes any question, picks the experts, has them work together, returns one combined answer |
+| `agent-architect` | Quinn | opus | Coordination | Creates new agents and skills and improves existing ones |
+| `investment-strategist` | Eleanor | opus | Business | Weighs all expert input and issues the buy / don't-buy / wait recommendation |
+| `market-research-analyst` | Rafael | sonnet | Business | Florida visitor demand, seasonality, trends, market ranking |
+| `guest-insights-specialist` | Priya | haiku | Business | Guest segments and what they need |
+| `acquisitions-specialist` | Marcus | sonnet | Business | Finds, screens, values and negotiates properties |
+| `revenue-manager` | Sofia | sonnet | Business | Revenue estimates, pricing, ADR/occupancy benchmarks |
+| `underwriting-analyst` | Daniel | opus | Finance | Pro formas, cash flow, break-even, stress tests |
+| `financing-advisor` | Grace | opus | Finance | DSCR and other loan options and their effect on returns |
+| `tax-accounting-advisor` | Henry | opus | Finance | Transient taxes, bookkeeping, entity, depreciation |
+| `insurance-advisor` | Carmen | opus | Finance / Risk | Wind, flood, liability coverage and hurricane deductibles |
+| `compliance-specialist` | Nathan | opus | Legal | Whether STRs are legal at a property; licenses and registrations |
+| `real-estate-attorney` | Victoria | opus | Legal | HOA/condo documents, SIRS reports, contracts |
+| `risk-manager` | Owen | opus | Risk | Risk register, hurricane playbook, deal stress tests |
+| `property-condition-specialist` | Luis | sonnet | Operations | Inspections, systems, CapEx, storm exposure |
+| `operations-manager` | Tasha | sonnet | Operations | Managers, cleaners, vendors, turnovers, operating budget |
+| `guest-experience-manager` | Maya | sonnet | Operations | Guest messaging, safety, reviews |
+| `interior-design-specialist` | Jules | sonnet | Operations | Furnishing and design that beats competitors |
+| `marketing-manager` | Leo | sonnet | Marketing | Listings, channels, fees, direct bookings |
+| `data-analytics-engineer` | Iris | haiku | Technical | Market data refreshes, datasets, KPI dashboards |
+| `proptech-specialist` | Kai | sonnet | Technical | PMS, pricing tools, smart locks, automation |
 
 The orchestrator can spawn every expert. Experts report back and do not spawn other agents. The orchestrator and agent-architect keep project-scoped memory in `.claude/agent-memory/`.
 
@@ -83,7 +85,8 @@ The orchestrator can spawn every expert. Experts report back and do not spawn ot
 - **Be conservative:** when sources disagree, show both and use the lower-revenue / higher-cost figure.
 - **Refresh time-sensitive data** before decisions: market data older than 90 days, insurance and loan quotes older than 30 days, laws and ordinances.
 - **Not professional advice:** legal, tax, insurance and lending conclusions must be confirmed by a licensed Florida attorney, CPA, insurance agent or lender.
-- **No secrets** in the repository (API keys, passwords, lock codes, guest personal data).
+- **Read your knowledge folder first:** every agent reads `knowledge/<its-name>/` before answering; owner documents there override the general research.
+- **No secrets** in the repository (API keys, passwords, lock codes, guest personal data), including knowledge folders.
 
 ## Maintaining the team
 
@@ -92,7 +95,8 @@ Conventions are in the `team-authoring` skill. When you add, rename or remove an
 1. The agent's `skills:` list and each skill's `**Used by:**` line.
 2. The `orchestrator` `Agent(...)` tool list.
 3. The roster and routing tables in `.claude/skills/expert-routing/SKILL.md`.
-4. `docs/expert-roster.md` and the team table above.
+4. `docs/expert-roster.md`, `docs/agent-brains.md` and the team table above.
+5. The agent's `knowledge/<name>/README.md`.
 
 Then validate:
 
@@ -115,7 +119,8 @@ Keep the team between 10 and 50 agents.
 ```
 CLAUDE.md                     this file
 .claude/settings.json         project permissions: WebSearch and WebFetch pre-approved (this project only)
-docs/                         research knowledge base + expert-roster.md
+docs/                         research knowledge base, expert-roster.md, agent-brains.md, how-to guide
+knowledge/<agent-name>/       each agent's own documents (README explains what belongs); read before every answer
 .claude/agents/               21 subagents (orchestrator, agent-architect, 19 experts)
 .claude/skills/<name>/        30 skills (pro-forma-modeling includes scripts/proforma.py)
 scripts/validate_team.py      consistency checker for agents and skills

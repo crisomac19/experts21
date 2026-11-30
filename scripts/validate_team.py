@@ -4,7 +4,9 @@
 Checks that frontmatter parses, names are valid and unique, every preloaded skill exists,
 every skill is used by at least one agent, each skill's "Used by" line matches the agents
 that preload it, the orchestrator can spawn every expert, the routing roster lists every
-expert, docs/expert-roster.md and CLAUDE.md mention every agent, and the team size is 10-50.
+expert, each agent has a valid model (opus/sonnet/haiku), a unique persona name and a
+knowledge/<name>/README.md it is told to read, docs/expert-roster.md, docs/agent-brains.md
+and CLAUDE.md mention every agent, and the team size is 10-50.
 
 Usage: python3 scripts/validate_team.py   (exit code 1 on errors)
 """
@@ -19,7 +21,9 @@ AGENTS_DIR = ROOT / ".claude" / "agents"
 SKILLS_DIR = ROOT / ".claude" / "skills"
 COORDINATORS = {"orchestrator", "agent-architect"}
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+ALLOWED_MODELS = {"opus", "sonnet", "haiku"}
 errors, warnings = [], []
+personas = {}
 
 
 def frontmatter(path):
@@ -84,6 +88,19 @@ for f in sorted(AGENTS_DIR.rglob("*.md")):
             errors.append(f"{f}: preloads unknown skill '{s}'")
         elif skills[s]["data"].get("disable-model-invocation") in (True, "true"):
             errors.append(f"{f}: cannot preload '{s}' (disable-model-invocation: true)")
+    if data.get("model") not in ALLOWED_MODELS:
+        errors.append(f"{f}: model must be one of {sorted(ALLOWED_MODELS)} (got {data.get('model')!r})")
+    persona = re.search(r"## Persona\nYour name is \*\*([^*]+)\*\*", body)
+    if not persona:
+        errors.append(f"{f}: missing '## Persona' section with 'Your name is **Name**'")
+    elif persona.group(1) in personas:
+        errors.append(f"{f}: persona name '{persona.group(1)}' already used by '{personas[persona.group(1)]}'")
+    else:
+        personas[persona.group(1)] = name
+    if f"knowledge/{name}/" not in body:
+        errors.append(f"{f}: system prompt does not tell the agent to read knowledge/{name}/")
+    if not (ROOT / "knowledge" / name / "README.md").exists():
+        errors.append(f"missing knowledge/{name}/README.md")
     agents[name] = {"data": data, "skills": set(preload), "path": f}
 
 # Cross-checks
@@ -114,7 +131,13 @@ if routing.exists():
         if f"`{e}`" not in text:
             errors.append(f"expert-routing roster does not list '{e}'")
 
-for doc in (ROOT / "docs" / "expert-roster.md", ROOT / "CLAUDE.md"):
+kdir = ROOT / "knowledge"
+if kdir.exists():
+    for d in sorted(p for p in kdir.iterdir() if p.is_dir()):
+        if d.name not in agents:
+            warnings.append(f"knowledge/{d.name}/ has no matching agent")
+
+for doc in (ROOT / "docs" / "expert-roster.md", ROOT / "docs" / "agent-brains.md", ROOT / "CLAUDE.md"):
     if doc.exists():
         text = doc.read_text(encoding="utf-8")
         for a in sorted(agents):
