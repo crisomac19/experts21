@@ -126,6 +126,7 @@ knowledge/<agent-name>/       each agent's own documents (README explains what b
 scripts/validate_team.py      consistency checker for agents and skills
 scripts/export_agent_skill.py package one agent as a standalone claude.ai skill (zip in exports/)
 exports/                      packaged agent skills, e.g. raphael-market-research-analyst.zip
+sdk/                          Node.js Agent SDK script: ask Rafael a question from the command line (see sdk/README.md)
 reports/, data/               created by agents when saving reports or datasets
 ```
 
