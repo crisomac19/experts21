@@ -113,6 +113,7 @@ Keep the team between 10 and 50 agents.
 
 ```
 CLAUDE.md                     this file
+.claude/settings.json         project permissions: WebSearch and WebFetch pre-approved (this project only)
 docs/                         research knowledge base + expert-roster.md
 .claude/agents/               21 subagents (orchestrator, agent-architect, 19 experts)
 .claude/skills/<name>/        30 skills (pro-forma-modeling includes scripts/proforma.py)
