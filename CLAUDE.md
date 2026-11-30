@@ -6,6 +6,7 @@ This project is a team of AI expert advisors (Claude Code subagents and skills) 
 - **Agents:** `.claude/agents/` (21 project subagents).
 - **Skills:** `.claude/skills/<skill-name>/SKILL.md` (30 project skills, preloaded into the agents that use them).
 - **Team reference:** `docs/expert-roster.md` lists every agent, its one-line job, and which skills it uses.
+- **Example prompts:** `docs/how-to-talk-to-your-experts.md` shows how to ask the orchestrator, one expert, or the whole team.
 
 ## How to use the team
 

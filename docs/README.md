@@ -23,7 +23,8 @@ Research compiled **2026-11-30** to decide whether buying properties in Florida 
 | 08 | Marketing — channels & fees, listing optimization, direct booking | [08-marketing.md](08-marketing.md) | Marketing Agent |
 | 09 | Biggest risks — ranked risk register with mitigations | [09-risks.md](09-risks.md) | Risk Agent |
 | 10 | Investment verdict — pro forma, market-by-market view, buy conditions | [10-investment-verdict.md](10-investment-verdict.md) | Investment Committee / Orchestrator |
-| — | Expert roster — the 19 advisor agents, their job descriptions, and shared skills | [expert-roster.md](expert-roster.md) | All agents |
+| — | Expert roster — the 21 agents, their job descriptions, and shared skills | [expert-roster.md](expert-roster.md) | All agents |
+| — | How to talk to your experts — example prompts for the orchestrator, one expert, or the whole team | [how-to-talk-to-your-experts.md](how-to-talk-to-your-experts.md) | You (the user) |
 
 ## How to use these docs (for agents)
 - Treat figures as **point-in-time (Nov 2026)**; refresh market data (AirDNA, Visit Florida quarterly reports, OIR insurance data) before any decision.
