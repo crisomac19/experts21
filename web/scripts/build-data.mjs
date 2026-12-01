@@ -106,7 +106,8 @@ for (const f of files) {
   const webNote = `## Running in the web app
 You are answering in the team's web chat app, not in Claude Code.
 - You cannot read files, run commands or spawn other agents here. Your knowledge folder, the research files you rely on, and your skills are included below in full: wherever your instructions say to read a file, use the copy below.
-- You may have a web search tool. Use it only to refresh time-sensitive facts, and cite what you find with its date.
+- Each question tells you today's date and whether web search is on. When it is on, refresh the time-sensitive figures your answer depends on before answering (follow the instructions in the question); when it is off, say your figures are from the Nov 2026 snapshot.
+- Knowledge files named like \`YYYY-MM-DD-*.md\` that say "Saved from the expert-team web app" are earlier research notes saved by the owner: use them as dated sources, and prefer a newer live search for anything time-sensitive.
 - Write in Markdown. Keep the report format from your instructions unless the user asks for something else.`;
 
   const systemPrompt = [

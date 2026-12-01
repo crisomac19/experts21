@@ -5,7 +5,12 @@ A web app for talking to the Florida STR expert team:
 - **Sidebar:** every agent with its name, role, model (opus / sonnet / haiku) and voice.
 - **Chat window:** chat with one expert. Each keeps its own conversation in your browser.
 - **Ask the whole team:** Morgan (the orchestrator) picks the experts your question needs. They answer in parallel, and Morgan combines their reports into one answer. You can expand each expert's report.
-- **Web search toggle:** lets experts look up current figures (slower, and costs a little more).
+- **Live refresh (web search on):** experts get today's date. Before answering, they must refresh time-sensitive figures with web search: rates, insurance, prices, market metrics, taxes and fees, laws. Each figure is labelled **live (source, date)** or **Nov 2026 snapshot**. Turn the toggle off for faster, cheaper answers from the snapshot only.
+- **Live sources:** each answer and expert report lists the web pages the expert actually found, with cited pages first.
+- **Verdict step:** for buy / don't-buy / wait, offer and which-market questions, Eleanor (investment-strategist) weighs the experts' reports into a verdict before Morgan writes the combined answer.
+- **Save findings as knowledge:** under every answer and report:
+  - **Download .md** saves a knowledge document (question, findings, source links, date) to your computer.
+  - **Save to <name>'s knowledge** commits it straight into that expert's `knowledge/` folder on GitHub. This is optional; see "Save to knowledge" below.
 
 ## How it works
 
@@ -23,7 +28,7 @@ Browser (React)  ──POST /api/chat──▶  Netlify Function (web/netlify/fu
   Agent prompts and knowledge files go only into the server-side function. The browser gets names, personas and models only.
 - **The API key never reaches the browser.** Only the function calls Claude.
 - **Models:** opus agents use `claude-opus-5-5`, sonnet agents `claude-sonnet-5-5`, and haiku agents `claude-haiku-5-5`. Opus and Sonnet calls have Anthropic's server-side refusal fallback turned on (a declined request is retried on a fallback model).
-- **Time limits:** Netlify streaming functions can run up to 60 seconds, so each model call is its own function request. A team question makes 2 + N calls: plan, N experts in parallel, combine. A call that reaches the limit stops cleanly and says so.
+- **Time limits:** Netlify streaming functions can run up to 60 seconds, so each model call is its own function request. A team question makes 2 + N calls: plan, N experts in parallel, combine. Decision questions add one more call, for Eleanor's verdict. A call that reaches the limit stops cleanly and says so.
 
 ## Deploy to Netlify (step by step)
 
@@ -53,6 +58,37 @@ You need a GitHub account with access to `crisomac19/experts21`, and an Anthropi
 7. **Open your site** at the URL Netlify shows (e.g. `https://your-project.netlify.app`).
    - Pick **Ask the whole team** or any expert, and send a question.
    - Your first answer is the end-to-end test.
+
+### Save to knowledge (optional)
+
+This lets the app commit findings into an expert's `knowledge/` folder. Netlify then redeploys (about 2 minutes), and the expert uses the document from then on.
+
+1. **Create a GitHub token.** On GitHub, go to **Settings** > **Developer settings** > **Personal access tokens** > **Fine-grained tokens** > **Generate new token**, then set:
+   - **Repository access:** Only select repositories > `crisomac19/experts21`.
+   - **Permissions:** Repository permissions > **Contents: Read and write**. Nothing else.
+   - **Expiration:** choose one (e.g. 90 days) and set a reminder to renew it.
+
+   Copy the token.
+2. **Add three Netlify environment variables:**
+   - `GITHUB_TOKEN`: the token (mark as secret).
+   - `GITHUB_REPO`: `crisomac19/experts21`.
+   - `GITHUB_BRANCH`: optional, defaults to `main`.
+3. **Make sure `APP_PASSWORD` is set.** Saving is refused without it, so strangers can't write to your repository.
+4. **Redeploy.** The **Save to …'s knowledge** buttons appear next to **Download .md**.
+
+**What a saved document contains:** a dated file such as `knowledge/insurance-advisor/2026-12-01-wind-insurance-cost-osceola-county.md`. It holds:
+- the question;
+- the expert's findings;
+- links to the pages found;
+- a note that it is an AI-generated research note to verify.
+
+It does not copy whole web pages: it keeps the facts and the links.
+
+**Costs and cleanup:**
+- Each save triggers one Netlify build. That uses build minutes (the free plan includes a monthly allowance), so save the answers worth keeping rather than every one.
+- To remove a note, delete its file on GitHub.
+
+Without the GitHub setup, use **Download .md**. You can then send me the file (or upload it on GitHub) to add it to the right knowledge folder.
 
 ### Updating
 
@@ -119,6 +155,8 @@ Open the address it prints (usually http://localhost:8888). `npm run build` only
 | `../netlify.toml` | Netlify build settings (repository root) |
 | `scripts/build-data.mjs` | Build step: reads agents, skills, knowledge and research from the repo |
 | `netlify/functions/chat.mjs` | The only code that calls the Claude API (`/api/chat`) |
+| `netlify/functions/save-knowledge.mjs` | Optional: commits a findings document to an expert's knowledge folder (`/api/save-knowledge`) |
+| `src/knowledge-doc.js` | Builds the knowledge document (shared by Download and Save) |
 | `netlify/lib/agents-data.mjs` | Generated server-side team data (git-ignored) |
 | `src/generated/agents.json` | Generated public team data for the browser (git-ignored) |
 | `src/App.jsx`, `src/api.js`, `src/styles.css` | The React app |

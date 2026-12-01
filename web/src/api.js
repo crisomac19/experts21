@@ -20,7 +20,7 @@ export async function streamChat(body, { onEvent, signal, password } = {}) {
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
-  let result = { text: "", plan: null, error: null, timedOut: false, usage: null };
+  let result = { text: "", plan: null, error: null, timedOut: false, usage: null, sources: [], searches: 0 };
 
   for (;;) {
     const { value, done } = await reader.read();
@@ -39,9 +39,34 @@ export async function streamChat(body, { onEvent, signal, password } = {}) {
         if (event.type === "error") result.error = event.message;
         if (event.type === "timeout") result.timedOut = true;
         if (event.type === "done") result.usage = event.usage;
+        if (event.type === "sources") { result.sources = event.sources || []; result.searches = event.searches || 0; }
         onEvent?.(event, result);
       }
     }
   }
   return result;
+}
+
+// Is "Save to knowledge" set up on this deployment? (GITHUB_TOKEN, GITHUB_REPO, APP_PASSWORD)
+export async function getSaveConfig() {
+  try {
+    const res = await fetch("/api/save-knowledge");
+    if (!res.ok) return { saveEnabled: false };
+    return await res.json();
+  } catch {
+    return { saveEnabled: false };
+  }
+}
+
+export async function saveKnowledge(body, password) {
+  const res = await fetch("/api/save-knowledge", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(password ? { "x-app-password": password } : {}) },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 401) throw new PasswordError("This app is password-protected.");
+  let data = {};
+  try { data = await res.json(); } catch { /* not JSON */ }
+  if (!res.ok) throw new Error(data.error || `Save failed (${res.status})`);
+  return data;
 }

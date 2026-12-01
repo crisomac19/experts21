@@ -28,13 +28,44 @@ const MAX_MESSAGES = 30;
 const MAX_CHARS = 60_000;
 
 const PLAN_INSTRUCTIONS = `## Your task in the web app: plan
-You are planning in the team's web chat app. Read the user's question and choose the smallest set of experts (1 to 6) that fully covers it, using the routing table in your expert-routing skill. For each expert, write the narrow sub-question it should answer, including the facts it needs (it will not see the user's message). Respond only with the JSON plan.`;
+You are planning in the team's web chat app. Read the user's question and choose the smallest set of experts (1 to 6) that fully covers it, using the routing table in your expert-routing skill. For each expert, write the narrow sub-question it should answer, including the facts it needs (it will not see the user's message).
+Set needsVerdict to true for any buy / don't-buy / wait, offer, or which-market decision. In that case do NOT list investment-strategist among the experts: Eleanor (investment-strategist) runs afterwards and weighs all the experts' reports into a verdict. Respond only with the JSON plan.`;
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+// Added to the last user message (not the cached system prompt) so experts know the date
+// and whether to refresh figures live.
+function freshnessNote(webSearch) {
+  return webSearch
+    ? `[Today's date: ${today()}. Web search is ON. Before answering, use web search to refresh the time-sensitive figures this answer depends on (interest rates, insurance premiums, home prices, market metrics such as ADR/occupancy/revenue, taxes and fees, laws and ordinances). Label each figure "live (source, date)" or "Nov 2026 snapshot". If a search finds nothing usable, say so and use the snapshot.]`
+    : `[Today's date: ${today()}. Web search is OFF. Use your knowledge folder and the Nov 2026 research snapshot, and label figures "Nov 2026 snapshot".]`;
+}
+
+// Web pages the model actually found (search results and cited pages), de-duplicated by URL.
+function extractSources(blocks) {
+  const byUrl = new Map();
+  const add = (url, title, extra = {}) => {
+    if (!url || typeof url !== "string") return;
+    const prev = byUrl.get(url) || { url, title: title || url, cited: false };
+    byUrl.set(url, { ...prev, ...extra, title: prev.title === url && title ? title : prev.title });
+  };
+  for (const b of blocks) {
+    if (b.type === "web_search_tool_result" && Array.isArray(b.content)) {
+      for (const r of b.content) if (r.type === "web_search_result") add(r.url, r.title, r.page_age ? { pageAge: r.page_age } : {});
+    }
+    if (b.type === "text" && Array.isArray(b.citations)) {
+      for (const c of b.citations) if (c.url) add(c.url, c.title, { cited: true });
+    }
+  }
+  return [...byUrl.values()].sort((a, b) => Number(b.cited) - Number(a.cited)).slice(0, 25);
+}
 
 const SYNTH_INSTRUCTIONS = `## Your task in the web app: combine
-You are in the team's web chat app. The experts you chose have answered. Combine their reports into one answer for the user, following your Synthesize and Deliver steps: lead with the answer, keep numbers consistent, show where experts disagreed and how you resolved it, prefer conservative figures, and cite sources. End with an "Experts consulted" list using persona names, e.g. "Daniel (underwriting-analyst)". You cannot spawn agents or read files here. Write in Markdown.`;
+You are in the team's web chat app. The experts you chose have answered. Combine their reports into one answer for the user, following your Synthesize and Deliver steps: lead with the answer, keep numbers consistent, show where experts disagreed and how you resolved it, prefer conservative figures, and cite sources. If the reports include a verdict from Eleanor (investment-strategist), make it the team's recommendation, unless the other reports clearly contradict it (then say so). Keep the experts' "live (source, date)" and "Nov 2026 snapshot" labels so the user can see which figures were refreshed. End with an "Experts consulted" list using persona names, e.g. "Daniel (underwriting-analyst)". You cannot spawn agents or read files here. Write in Markdown.`;
 
 const Plan = z.object({
   reasoning: z.string().describe("One or two sentences on why these experts"),
+  needsVerdict: z.boolean().describe("True for buy / don't-buy / wait, offer or which-market decisions"),
   experts: z.array(z.object({
     agent: z.enum(EXPERTS),
     question: z.string().describe("Self-contained sub-question for this expert"),
@@ -77,8 +108,9 @@ function cleanMessages(messages) {
 const cachedSystem = (text) => [{ type: "text", text, cache_control: { type: "ephemeral" } }];
 
 // Stream one model response as SSE "text" events. Resumes a paused server-tool turn while
-// there is time left. Returns the final message.
-async function streamModel(client, send, signal, started, { model, system, messages, maxTokens, effort, tools }) {
+// there is time left. Returns the final message; every round's content blocks are
+// collected into `blocks` (for sources).
+async function streamModel(client, send, signal, started, { model, system, messages, maxTokens, effort, tools, blocks = [] }) {
   let conversation = messages;
   for (let round = 0; round < 3; round++) {
     const params = {
@@ -99,6 +131,7 @@ async function streamModel(client, send, signal, started, { model, system, messa
       }
     }
     const final = await stream.finalMessage();
+    blocks.push(...final.content);
     if (final.stop_reason === "pause_turn" && Date.now() - started < PAUSE_RESUME_BEFORE_MS) {
       conversation = [...conversation, { role: "assistant", content: final.content }];
       continue;
@@ -156,12 +189,16 @@ export default async (req) => {
             model: MODEL_IDS[orchestrator.model] || MODEL_IDS.opus,
             max_tokens: 8000,
             system: cachedSystem(`${orchestrator.systemPrompt}\n\n---\n\n${PLAN_INSTRUCTIONS}`),
-            messages: [{ role: "user", content: `${body.question}${context}` }],
+            messages: [{ role: "user", content: `[Today's date: ${today()}]\n\n${body.question}${context}` }],
             output_config: { effort: "low", format: zodOutputFormat(Plan) },
           }, { signal: controller.signal });
           if (resp.stop_reason === "refusal" || !resp.parsed_output) throw new Error("The orchestrator could not produce a plan for this question.");
           const plan = resp.parsed_output;
           plan.experts = plan.experts.filter((e, i, all) => all.findIndex((x) => x.agent === e.agent) === i);
+          // The strategist gives the verdict after the experts, so drop her from the parallel round.
+          const withoutStrategist = plan.experts.filter((e) => e.agent !== "investment-strategist");
+          if (plan.needsVerdict && withoutStrategist.length) plan.experts = withoutStrategist;
+          else if (plan.experts.some((e) => e.agent === "investment-strategist")) plan.needsVerdict = false;
           send({ type: "plan", plan });
           send({ type: "done", usage: resp.usage });
 
@@ -169,14 +206,22 @@ export default async (req) => {
           const agent = AGENTS[body.agent];
           const model = MODEL_IDS[agent.model] || MODEL_IDS.sonnet;
           const team = Boolean(body.team);
+          const webSearch = Boolean(body.webSearch);
+          const last = messages[messages.length - 1];
+          const withNote = [...messages.slice(0, -1), { role: "user", content: `${freshnessNote(webSearch)}\n\n${last.content}` }];
+          const blocks = [];
           const final = await streamModel(client, send, controller.signal, started, {
             model,
             system: agent.systemPrompt,
-            messages,
+            messages: withNote,
             maxTokens: team ? 6000 : 12000,
             effort: EFFORT[team ? "team" : "expert"][agent.model] || "medium",
-            tools: body.webSearch ? [webSearchTool(model, team ? 2 : 4)] : [],
+            tools: webSearch ? [webSearchTool(model, team ? 3 : 5)] : [],
+            blocks,
           });
+          const sources = extractSources(blocks);
+          const searches = blocks.filter((b) => b.type === "server_tool_use").length;
+          send({ type: "sources", sources, searches, webSearch });
           if (final?.stop_reason === "refusal") send({ type: "status", text: "The model declined to answer this request." });
           if (final?.stop_reason === "max_tokens") send({ type: "status", text: "The answer hit its length limit." });
           send({ type: "done", stopReason: final?.stop_reason, usage: final?.usage });
@@ -191,7 +236,7 @@ export default async (req) => {
           const final = await streamModel(client, send, controller.signal, started, {
             model: MODEL_IDS[orchestrator.model] || MODEL_IDS.opus,
             system: `${orchestrator.systemPrompt}\n\n---\n\n${SYNTH_INSTRUCTIONS}`,
-            messages: [{ role: "user", content: `User's question: ${body.question}${context}\n\n## Expert reports\n\n${reports}` }],
+            messages: [{ role: "user", content: `[Today's date: ${today()}. Web search was ${body.webSearch ? "ON" : "OFF"} for the experts.]\n\nUser's question: ${body.question}${context}\n\n## Expert reports\n\n${reports}` }],
             maxTokens: 12000,
             effort: "medium",
             tools: [],
