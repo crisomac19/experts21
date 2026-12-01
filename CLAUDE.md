@@ -8,6 +8,7 @@ This project is a team of AI expert advisors (Claude Code subagents and skills) 
 - **Team reference:** `docs/expert-roster.md` lists every agent, its one-line job, and which skills it uses.
 - **Brains & personalities:** `docs/agent-brains.md` explains each agent's model (opus / sonnet / haiku), name, voice and working style.
 - **Knowledge folders:** `knowledge/<agent-name>/` holds your own documents for each agent; every agent reads its folder before answering.
+- **Web app:** `web/` is a React chat app (Netlify) with every agent in a sidebar and an "Ask the whole team" mode; it reads the agents and knowledge folders at build time. Deploy steps: `web/README.md`.
 - **Example prompts:** `docs/how-to-talk-to-your-experts.md` shows how to ask the orchestrator, one expert, or the whole team.
 
 ## How to use the team
@@ -127,6 +128,8 @@ scripts/validate_team.py      consistency checker for agents and skills
 scripts/export_agent_skill.py package one agent as a standalone claude.ai skill (zip in exports/)
 exports/                      packaged agent skills, e.g. raphael-market-research-analyst.zip
 sdk/                          Node.js Agent SDK script: ask Rafael a question from the command line (see sdk/README.md)
+web/                          React chat app for the whole team, deployed on Netlify (see web/README.md)
+netlify.toml                  Netlify build settings for web/ (no dashboard settings needed)
 reports/, data/               created by agents when saving reports or datasets
 ```
 

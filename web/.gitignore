@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.netlify/
+# Generated at build time from ../.claude, ../knowledge and ../docs
+src/generated/
+netlify/lib/agents-data.mjs

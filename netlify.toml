@@ -1,0 +1,16 @@
+# Netlify build settings for the expert-team web app in web/.
+# Netlify reads this file automatically; no build settings are needed in the dashboard.
+# The only thing to set in Netlify is the ANTHROPIC_API_KEY environment variable
+# (and optionally APP_PASSWORD). See web/README.md.
+
+[build]
+  base = "web"                       # run the build inside web/ (it reads ../.claude, ../knowledge, ../docs)
+  command = "npm run build"          # build agent data from the repo, then build the React app
+  publish = "dist"                   # relative to base: web/dist
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"    # relative to base: web/netlify/functions
+  node_bundler = "esbuild"
