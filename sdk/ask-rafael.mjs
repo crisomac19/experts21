@@ -36,7 +36,8 @@ const MAX_TURNS = Number(process.env.RAFAEL_MAX_TURNS ?? "30");
 // --- Load Rafael's definition from .claude/agents --------------------------------------
 function loadAgentFile() {
   if (!existsSync(AGENT_FILE)) throw new Error(`Agent file not found: ${AGENT_FILE}`);
-  const text = readFileSync(AGENT_FILE, "utf8");
+  // Normalize Windows line endings (Git on Windows checks files out with \r\n).
+  const text = readFileSync(AGENT_FILE, "utf8").replace(/\r\n/g, "\n");
   const m = text.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   if (!m) throw new Error(`${AGENT_FILE} has no YAML frontmatter`);
   // Minimal frontmatter reader for this project's flat format (scalars and "- item" lists).
@@ -72,7 +73,7 @@ function loadKnowledge(dir = KNOWLEDGE_DIR) {
     if (!TEXT_EXTENSIONS.has(extname(p).toLowerCase())) {
       return { path: rel, content: null, note: "not inlined (binary or unsupported type); Rafael can open it with Read" };
     }
-    let content = readFileSync(p, "utf8");
+    let content = readFileSync(p, "utf8").replace(/\r\n/g, "\n");
     if (total + content.length > MAX_KNOWLEDGE_CHARS) {
       return { path: rel, content: null, note: "not inlined (size limit reached); Rafael can open it with Read" };
     }
