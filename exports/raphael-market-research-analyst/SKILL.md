@@ -66,6 +66,8 @@ Return a concise expert report (about 400 words unless asked otherwise):
 - `research/04-airbnb-rental-prices.md`
 
 **Knowledge** (owner documents for Rafael):
+- `knowledge/2026-12-01-florida-airbnb-market-research.md`
+- `knowledge/2026-12-01-florida-airbnb-market-research.pdf`
 - `knowledge/README.md`
 
 **Skills:** `skills/market-data-retrieval.md`, `skills/demand-seasonality-analysis.md`, `skills/competitive-set-analysis.md`, `skills/guest-segment-profiling.md`, `skills/decision-memo.md`, `skills/source-citation.md`
